@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>:trophy: Liga Online</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+
+<style>
+body {
+    margin:0;
+    font-family:Arial;
+    background:#000;
+    color:white;
+    text-align:center;
+}
+button{margin:3px;padding:5px 10px;border:none;border-radius:5px;cursor:pointer}
+.win{background:#00c853;color:white}
+.lose{background:#d50000;color:white}
+.gold{background:gold;color:black}
+.poop{background:#6d4c41;color:white}
+</style>
+</head>
+<body>
+
+<h1>:trophy: LIGA ONLINE</h1>
+
+<input id="name" placeholder="Nome do jogador">
+<button onclick="addPlayer()">Adicionar</button>
+
+<div id="ranking"></div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, addDoc, onSnapshot, updateDoc, doc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD-400-90s-eB9RURQ6VE2w6Z_CPqJE2j4",
+  authDomain: "liga-ranqueada.firebaseapp.com",
+  projectId: "liga-ranqueada",
+  storageBucket: "liga-ranqueada.firebasestorage.app",
+  messagingSenderId: "866211182074",
+  appId: "1:866211182074:web:6dc06d9bd68e8da3dba043"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const rankingDiv = document.getElementById("ranking");
+
+async function addPlayer() {
+    const name = document.getElementById("name").value;
+    if(!name) return;
+
+    await addDoc(collection(db, "players"), {
+        name,
+        pontos:0,
+        vitorias:0,
+        derrotas:0,
+        ouro:0,
+        bosta:0
+    });
+
+    document.getElementById("name").value="";
+}
+
+function alterar(id, player, tipo){
+    let dados = {...player};
+
+    if(tipo==="v"){dados.pontos+=20;dados.vitorias++}
+    if(tipo==="d"){dados.pontos-=15;dados.derrotas++}
+    if(tipo==="o"){dados.pontos+=10;dados.ouro++}
+    if(tipo==="b"){dados.pontos-=10;dados.bosta++}
+    if(dados.pontos<0)dados.pontos=0;
+
+    updateDoc(doc(db,"players",id),dados);
+}
+
+onSnapshot(collection(db,"players"),(snapshot)=>{
+    rankingDiv.innerHTML="";
+    let players=[];
+    snapshot.forEach(doc=>players.push({id:doc.id,...doc.data()}));
+
+    players.sort((a,b)=>b.pontos-a.pontos);
+
+    players.forEach(p=>{
+        rankingDiv.innerHTML+=`
+        <div style="border:1px solid gold;margin:10px;padding:10px">
+            <b>${p.name}</b> - ${p.pontos} pts<br>
+            V:${p.vitorias} D:${p.derrotas}<br>
+            <button class="win" onclick='alter("${p.id}",${JSON.stringify(p)},"v")'>+20</button>
+            <button class="lose" onclick='alter("${p.id}",${JSON.stringify(p)},"d")'>-15</button>
+            <button class="gold" onclick='alter("${p.id}",${JSON.stringify(p)},"o")'>+10</button>
+            <button class="poop" onclick='alter("${p.id}",${JSON.stringify(p)},"b")'>-10</button>
+        </div>
+        `;
+    });
+});
+
+window.addPlayer = addPlayer;
+window.alter = alterar;
+
+</script>
+</body>
+</html>
+
